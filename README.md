@@ -13,5 +13,5 @@ Place a radio broadcaster directly on top of an Analog Audio radio, tune it to a
 - Multiple loaded radio broadcasters on the same frequency cause interference, and receivers on that frequency hear static instead of a station.
 - **Create mod integration** When Create is installed, Create-specific recipes are used. The Portable Radio recipe can be set in the config to sequenced assembly (default), a crafting table recipe with Create items, or the vanilla recipe.
 
- Requires [Analog Audio 0.1.5-hotfix.1](https://modrinth.com/mod/analog-audio/version/BshMjyFt).
+ Requires [Analog Audio 0.1.6](https://modrinth.com/mod/analog-audio/version/DSp3lee6).
  Recommended [Create Power Loader](https://modrinth.com/mod/create-power-loader) or [Chunk Loaders](https://modrinth.com/mod/chunk-loaders).

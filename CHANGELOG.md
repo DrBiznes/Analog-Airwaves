@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.2
+
+### Security
+- Now requires Analog Audio 0.1.6, which patches a critical vulnerability in the client-side audio engine of Analog Audio 0.1.5. Analog Airwaves 0.1.1 required the affected version, so all players and servers should update both mods.
+
 ## 0.1.1
 
 ### Added
