@@ -3,6 +3,7 @@ package me.jamino.analogairwaves.client;
 import com.palm1.analogaudio.client.ClientHooks;
 import me.jamino.analogairwaves.AnalogAirwaves;
 import me.jamino.analogairwaves.RadioVolume;
+import me.jamino.analogairwaves.curios.CuriosCompat;
 import me.jamino.analogairwaves.item.PortableRadioItem;
 import me.jamino.analogairwaves.network.ReceiverSignalS2C;
 import me.jamino.analogairwaves.server.ReceiverHand;
@@ -163,13 +164,18 @@ public final class ClientReceiverState {
     private static ItemStack getHeldReceiver(Minecraft minecraft) {
         ItemStack mainHand = minecraft.player.getMainHandItem();
         ItemStack offHand = minecraft.player.getOffhandItem();
+        ItemStack curios = CuriosCompat.findRadio(minecraft.player);
         ReceiverHand hand = ReceiverHand.select(
                 mainHand.getItem() instanceof PortableRadioItem,
-                offHand.getItem() instanceof PortableRadioItem);
+                offHand.getItem() instanceof PortableRadioItem,
+                curios.getItem() instanceof PortableRadioItem);
         if (hand == null) {
             return ItemStack.EMPTY;
         }
-        return hand == ReceiverHand.MAIN_HAND ? mainHand : offHand;
+        if (hand == ReceiverHand.MAIN_HAND){
+            return mainHand;
+        }
+        return hand == ReceiverHand.OFF_HAND ? offHand : curios;
     }
 
     private static boolean playbackChanged(ReceiverSignalS2C previous, ReceiverSignalS2C next) {
