@@ -1,0 +1,27 @@
+{
+  "block.analogairwaves.transmitter": "电台发射器",
+  "block.analogairwaves.portable_radio": "便携收音机",
+  "item.analogairwaves.portable_radio": "便携收音机",
+  "item.analogairwaves.incomplete_portable_radio": "未完成的便携收音机",
+
+  "tooltip.analogairwaves.view_tooltip_description": "按住 %s 查看信息。",
+
+  "tooltip.analogairwaves.portable_radio.frequency": "频率：%s",
+  "tooltip.analogairwaves.portable_radio.volume": "音量：%s%%",
+  "tooltip.analogairwaves.portable_radio.tune": "按住 %s 并拖动以调频。",
+  "tooltip.analogairwaves.portable_radio.volume_control": "潜行并滚动滚轮以调节音量。",
+  "tooltip.analogairwaves.portable_radio.held_dimension": "持有时可接收本维度的电台。",
+  "tooltip.analogairwaves.portable_radio.held_universal": "持有时可接收任意维度的电台。",
+  "tooltip.analogairwaves.portable_radio.place": "对着某个表面按 %s 即可放置。",
+  "tooltip.analogairwaves.portable_radio.power": "潜行并对已放置的收音机按 %s 可开关电源。",
+
+  "tooltip.analogairwaves.transmitter.place": "放置在收音机上方。",
+  "tooltip.analogairwaves.transmitter.tune": "按住 %s 并拖动以调频。",
+  "tooltip.analogairwaves.transmitter.broadcast_dimension": "在本维度内广播收音机的声音。",
+  "tooltip.analogairwaves.transmitter.broadcast_universal": "在所有维度广播收音机的声音。",
+
+  "message.analogairwaves.no_signal": "频率 %s —— 无信号",
+  "message.analogairwaves.interference": "频率 %s —— 干扰",
+  "message.analogairwaves.playing": "频率 %s —— %s",
+  "message.analogairwaves.volume": "音量 %s%%"
+}

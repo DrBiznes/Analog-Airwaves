@@ -9,7 +9,8 @@ import org.jetbrains.annotations.Nullable;
  */
 public enum ReceiverHand {
     MAIN_HAND,
-    OFF_HAND;
+    OFF_HAND,
+    CURIOS;
 
     /**
      * Resolves the receiving hand from what each hand is holding.
@@ -17,11 +18,14 @@ public enum ReceiverHand {
      * @return the hand to receive from, or {@code null} when neither hand holds a radio
      */
     @Nullable
-    public static ReceiverHand select(boolean mainHandIsRadio, boolean offHandIsRadio) {
+    public static ReceiverHand select(boolean mainHandIsRadio, boolean offHandIsRadio,boolean curiosIsRadio) {
         if (mainHandIsRadio) {
             return MAIN_HAND;
         }
-        return offHandIsRadio ? OFF_HAND : null;
+        if (offHandIsRadio) {
+            return OFF_HAND;
+        }
+        return curiosIsRadio ? CURIOS : null;
     }
 
     public InteractionHand toInteractionHand() {

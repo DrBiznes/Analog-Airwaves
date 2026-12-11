@@ -1,6 +1,7 @@
 package me.jamino.analogairwaves.server;
 
 import me.jamino.analogairwaves.block.entity.PortableRadioBlockEntity;
+import me.jamino.analogairwaves.curios.CuriosCompat;
 import me.jamino.analogairwaves.item.PortableRadioItem;
 import me.jamino.analogairwaves.network.PlacedReceiverSignalS2C;
 import me.jamino.analogairwaves.network.ReceiverSignalS2C;
@@ -98,13 +99,18 @@ public final class ReceiverService {
     public static ItemStack getHeldReceiver(ServerPlayer player) {
         ItemStack mainHand = player.getMainHandItem();
         ItemStack offHand = player.getOffhandItem();
+        ItemStack curios = CuriosCompat.findRadio(player);
         ReceiverHand hand = ReceiverHand.select(
                 mainHand.getItem() instanceof PortableRadioItem,
-                offHand.getItem() instanceof PortableRadioItem);
+                offHand.getItem() instanceof PortableRadioItem,
+                curios.getItem() instanceof PortableRadioItem);
         if (hand == null) {
             return ItemStack.EMPTY;
         }
-        return hand == ReceiverHand.MAIN_HAND ? mainHand : offHand;
+        if (hand == ReceiverHand.MAIN_HAND){
+            return mainHand;
+        }
+        return hand == ReceiverHand.OFF_HAND ? offHand : curios;
     }
 
     // --- placed receivers ---------------------------------------------------
