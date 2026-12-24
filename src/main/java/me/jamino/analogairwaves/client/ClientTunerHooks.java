@@ -1,22 +1,24 @@
 package me.jamino.analogairwaves.client;
 
-import com.palm1.analogaudio.client.gui.RotaryTunerScreen;
+import me.jamino.analogairwaves.network.SetHeldRadioFrequencyC2S;
 import me.jamino.analogairwaves.network.SetPortableRadioFrequencyC2S;
-import me.jamino.analogairwaves.network.SetTransmitterFrequencyC2S;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.InteractionHand;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-/** Opens Analog Audio's rotary tuner for this mod's blocks. */
+/** Opens the FM tuner for a held or placed portable radio. */
 public final class ClientTunerHooks {
-    public static void openTransmitterTuner(int currentFrequency, BlockPos transmitterPos) {
-        Minecraft.getInstance().setScreen(new RotaryTunerScreen(currentFrequency, frequency ->
-                PacketDistributor.sendToServer(new SetTransmitterFrequencyC2S(transmitterPos, frequency))));
+    public static void openHeldRadioTuner(float currentFrequency, InteractionHand hand) {
+        Minecraft.getInstance().setScreen(new PortableRadioTunerScreen(currentFrequency,
+                ClientReceiverState::isPlaying,
+                frequency -> PacketDistributor.sendToServer(new SetHeldRadioFrequencyC2S(hand, frequency))));
     }
 
-    public static void openPortableRadioTuner(int currentFrequency, BlockPos radioPos) {
-        Minecraft.getInstance().setScreen(new RotaryTunerScreen(currentFrequency, frequency ->
-                PacketDistributor.sendToServer(new SetPortableRadioFrequencyC2S(radioPos, frequency))));
+    public static void openPortableRadioTuner(float currentFrequency, BlockPos radioPos) {
+        Minecraft.getInstance().setScreen(new PortableRadioTunerScreen(currentFrequency,
+                () -> ClientPlacedReceivers.isPlayingAt(radioPos),
+                frequency -> PacketDistributor.sendToServer(new SetPortableRadioFrequencyC2S(radioPos, frequency))));
     }
 
     private ClientTunerHooks() {

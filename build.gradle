@@ -108,8 +108,31 @@ sourceSets.test.compileClasspath += sourceSets.main.compileClasspath
 sourceSets.test.runtimeClasspath += sourceSets.main.runtimeClasspath
 
 
+// Analog Audio ships as a bundle with no classes of its own: the actual mods are jars nested inside
+// it. The game unpacks those by itself, but the compiler and the tests need them pulled out.
+configurations {
+    analogAudioBundle
+}
+
+def extractAnalogAudio = tasks.register('extractAnalogAudio', Sync) {
+    from({ zipTree(configurations.analogAudioBundle.singleFile) }) {
+        include 'META-INF/jarjar/*nalog*.jar'
+        eachFile { path = name }
+        includeEmptyDirs = false
+    }
+    into layout.buildDirectory.dir('analogAudio')
+}
+def analogAudioMods = fileTree(layout.buildDirectory.dir('analogAudio')) {
+    include '*.jar'
+    builtBy extractAnalogAudio
+}
+
 dependencies {
-    implementation "maven.modrinth:iMAVG2nH:${analog_audio_version_id}"
+    analogAudioBundle "maven.modrinth:iMAVG2nH:${analog_audio_version_id}"
+    runtimeOnly "maven.modrinth:iMAVG2nH:${analog_audio_version_id}"
+    implementation "maven.modrinth:lamplib:${lamplib_version_id}"
+    compileOnly analogAudioMods
+    testRuntimeOnly analogAudioMods
 
     testImplementation platform('org.junit:junit-bom:5.11.4')
     testImplementation 'org.junit.jupiter:junit-jupiter'

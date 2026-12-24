@@ -7,7 +7,6 @@ import me.jamino.analogairwaves.registry.AirwavesDataComponents;
 import me.jamino.analogairwaves.registry.AirwavesBlocks;
 import me.jamino.analogairwaves.registry.AirwavesItems;
 import me.jamino.analogairwaves.server.ReceiverService;
-import me.jamino.analogairwaves.server.StationManager;
 import net.minecraft.server.level.ServerLevel;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -41,7 +40,6 @@ public final class AnalogAirwaves {
 
     private void addCreativeTabEntries(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey().equals(com.palm1.analogaudio.registry.ModCreativeTabs.ANALOG_AUDIO_TAB.getKey())) {
-            event.accept(AirwavesItems.TRANSMITTER_ITEM.get());
             event.accept(AirwavesItems.PORTABLE_RADIO.get());
         }
     }
@@ -54,6 +52,5 @@ public final class AnalogAirwaves {
 
     private void onServerStopped(ServerStoppedEvent event) {
         ReceiverService.clear();
-        StationManager.clear();
     }
 }

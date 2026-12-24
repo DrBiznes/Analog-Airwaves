@@ -12,10 +12,7 @@ import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 
 /**
- * The camera-facing broadcast waves shared by the portable radio and the transmitter.
- *
- * <p>Both blocks draw the same animated arcs above their aerial; only the height and size differ,
- * since the transmitter's aerial is taller and thicker than the portable radio's.
+ * The camera-facing broadcast waves drawn above a portable radio's aerial.
  */
 public final class BroadcastWaves {
     /**

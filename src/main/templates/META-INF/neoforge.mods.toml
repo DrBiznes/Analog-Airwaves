@@ -71,7 +71,16 @@ side = "BOTH"
 [[dependencies."${mod_id}"]]
 modId = "analogaudio"
 type = "required"
-reason = "Analog Airwaves uses Analog Audio radios, cassette metadata, tuner UI, and playback engine."
+reason = "Analog Airwaves uses Analog Audio's cassette metadata and playback engine."
+versionRange = "[${analog_audio_version}]"
+ordering = "AFTER"
+side = "BOTH"
+
+# Bundled with Analog Audio.
+[[dependencies."${mod_id}"]]
+modId = "analogbroadcasting"
+type = "required"
+reason = "Analog Airwaves radios tune in to Analog Broadcasting's FM network."
 versionRange = "[${analog_audio_version}]"
 ordering = "AFTER"
 side = "BOTH"

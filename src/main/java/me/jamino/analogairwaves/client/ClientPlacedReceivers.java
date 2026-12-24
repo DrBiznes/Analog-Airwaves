@@ -1,11 +1,10 @@
 package me.jamino.analogairwaves.client;
 
-import com.palm1.analogaudio.client.ClientHooks;
 import me.jamino.analogairwaves.AnalogAirwaves;
 import me.jamino.analogairwaves.RadioVolume;
 import me.jamino.analogairwaves.block.entity.PortableRadioBlockEntity;
 import me.jamino.analogairwaves.network.PlacedReceiverSignalS2C;
-import me.jamino.analogairwaves.server.StationSnapshot;
+import me.jamino.analogairwaves.server.ReceivedStation;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
@@ -22,7 +21,7 @@ import java.util.Map;
 
 /**
  * Client playback for placed portable radios. Each radio gets its own {@link RadioEmitter.Placed}
- * identity, so several radios can play the same station independently and keep positional audio.
+ * identities, so several radios can play the same station independently and keep positional audio.
  *
  * <p>This ticks independently of {@link ClientReceiverState} and must stay that way: both are
  * plain {@code ClientTickEvent.Post} subscribers with no ordering between them, and the audio
@@ -37,7 +36,7 @@ public final class ClientPlacedReceivers {
      */
     private static final long STALE_AFTER_MILLIS = 3_500L;
 
-    private record ActiveRadio(RadioEmitter.Placed emitter, StationSnapshot station, long lastUpdateMillis) {
+    private record ActiveRadio(StationPlayback playback, List<ReceivedStation> stations, long lastUpdateMillis) {
     }
 
     private static final Map<BlockPos, ActiveRadio> ACTIVE = new HashMap<>();
@@ -47,14 +46,16 @@ public final class ClientPlacedReceivers {
 
     public static void handle(PlacedReceiverSignalS2C signal) {
         BlockPos pos = signal.pos().immutable();
-        if (!signal.playing() || signal.station() == null) {
+        if (!signal.playing()) {
             // Covers both a broken radio and one that merely went quiet; either way it stops now.
             stop(pos);
             return;
         }
         ActiveRadio existing = ACTIVE.get(pos);
-        RadioEmitter.Placed emitter = existing != null ? existing.emitter() : new RadioEmitter.Placed(pos);
-        ACTIVE.put(pos, new ActiveRadio(emitter, signal.station(), System.currentTimeMillis()));
+        StationPlayback playback = existing != null
+                ? existing.playback()
+                : new StationPlayback(tape -> new RadioEmitter.Placed(pos, tape));
+        ACTIVE.put(pos, new ActiveRadio(playback, signal.stations(), System.currentTimeMillis()));
     }
 
     /**
@@ -72,11 +73,13 @@ public final class ClientPlacedReceivers {
      * Whether a placed radio is already playing this exact broadcast. The handheld receiver uses
      * this to know its stream has been taken over by a radio that was just placed.
      */
-    static boolean isPlaying(String cassetteUuid, long startTime) {
+    static boolean isPlaying(ReceivedStation wanted) {
         for (ActiveRadio radio : ACTIVE.values()) {
-            StationSnapshot station = radio.station();
-            if (station.startTime() == startTime && station.cassette().uuid().equals(cassetteUuid)) {
-                return true;
+            for (ReceivedStation station : radio.stations()) {
+                if (station.startTime() == wanted.startTime()
+                        && station.medium().uuid().equals(wanted.medium().uuid())) {
+                    return true;
+                }
             }
         }
         return false;
@@ -104,15 +107,9 @@ public final class ClientPlacedReceivers {
                 continue;
             }
 
-            StationSnapshot station = radio.station();
-            // This radio's own volume decides how loud it plays, not the broadcasting radio's.
-            ClientHooks.tickRadio(
-                    radio.emitter(),
-                    Vec3.atCenterOf(pos),
-                    station.cassette(),
-                    station.startTime(),
-                    RadioVolume.toGain(volumeAt(minecraft, pos)),
-                    station.looping());
+            // This radio's own volume decides how loud it plays, not the broadcasting player's.
+            radio.playback().tick(radio.stations(), Vec3.atCenterOf(pos),
+                    RadioVolume.toGain(volumeAt(minecraft, pos)));
         }
 
         for (BlockPos pos : stale) {
@@ -146,7 +143,7 @@ public final class ClientPlacedReceivers {
         LAST_KNOWN_VOLUME.remove(pos);
         ActiveRadio removed = ACTIVE.remove(pos);
         if (removed != null) {
-            ClientHooks.stopRadio(removed.emitter());
+            removed.playback().stop();
         }
     }
 

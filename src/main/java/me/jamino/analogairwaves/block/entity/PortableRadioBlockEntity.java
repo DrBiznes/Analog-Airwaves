@@ -1,5 +1,6 @@
 package me.jamino.analogairwaves.block.entity;
 
+import me.jamino.analogairwaves.RadioFrequency;
 import me.jamino.analogairwaves.RadioVolume;
 import me.jamino.analogairwaves.block.PortableRadioBlock;
 import me.jamino.analogairwaves.registry.AirwavesBlockEntities;
@@ -18,11 +19,15 @@ import net.minecraft.world.level.block.state.BlockState;
  * broadcasts. Frequency and power state persist across breaking, pickup and chunk reloads.
  */
 public final class PortableRadioBlockEntity extends BlockEntity {
-    public static final String FREQUENCY_TAG = "Frequency";
+    public static final String FREQUENCY_TAG = "FmFrequency";
+
+    /** Where radios placed before 0.2.0 kept their 1-255 channel. */
+    private static final String LEGACY_FREQUENCY_TAG = "Frequency";
+
     public static final String POWERED_TAG = "Powered";
     public static final String VOLUME_TAG = "Volume";
 
-    private int frequency = TransmitterBlockEntity.MIN_FREQUENCY;
+    private float frequency = RadioFrequency.DEFAULT;
     private boolean powered = true;
     private int volume = RadioVolume.DEFAULT;
 
@@ -30,16 +35,16 @@ public final class PortableRadioBlockEntity extends BlockEntity {
         super(AirwavesBlockEntities.PORTABLE_RADIO.get(), pos, blockState);
     }
 
-    public int getFrequency() {
+    public float getFrequency() {
         return frequency;
     }
 
-    public void setFrequency(int frequency) {
-        int clamped = TransmitterBlockEntity.clampFrequency(frequency);
-        if (this.frequency == clamped) {
+    public void setFrequency(float frequency) {
+        float normalized = RadioFrequency.normalize(frequency);
+        if (this.frequency == normalized) {
             return;
         }
-        this.frequency = clamped;
+        this.frequency = normalized;
         setChanged();
         syncToClient();
         pushToListeners();
@@ -146,7 +151,7 @@ public final class PortableRadioBlockEntity extends BlockEntity {
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
-        tag.putInt(FREQUENCY_TAG, frequency);
+        tag.putFloat(FREQUENCY_TAG, frequency);
         tag.putBoolean(POWERED_TAG, powered);
         tag.putInt(VOLUME_TAG, volume);
     }
@@ -154,10 +159,18 @@ public final class PortableRadioBlockEntity extends BlockEntity {
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        frequency = TransmitterBlockEntity.clampFrequency(
-                tag.contains(FREQUENCY_TAG) ? tag.getInt(FREQUENCY_TAG) : TransmitterBlockEntity.MIN_FREQUENCY);
+        frequency = loadFrequency(tag);
         powered = !tag.contains(POWERED_TAG) || tag.getBoolean(POWERED_TAG);
         volume = RadioVolume.clamp(tag.contains(VOLUME_TAG) ? tag.getInt(VOLUME_TAG) : RadioVolume.DEFAULT);
+    }
+
+    static float loadFrequency(CompoundTag tag) {
+        if (tag.contains(FREQUENCY_TAG)) {
+            return RadioFrequency.normalize(tag.getFloat(FREQUENCY_TAG));
+        }
+        return tag.contains(LEGACY_FREQUENCY_TAG)
+                ? RadioFrequency.fromLegacyChannel(tag.getInt(LEGACY_FREQUENCY_TAG))
+                : RadioFrequency.DEFAULT;
     }
 
     @Override

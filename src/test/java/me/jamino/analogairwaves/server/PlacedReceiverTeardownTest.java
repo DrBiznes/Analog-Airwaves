@@ -1,6 +1,6 @@
 package me.jamino.analogairwaves.server;
 
-import com.palm1.analogaudio.item.CassetteData;
+import com.palm1.analogaudio.item.AudioMedium;
 import me.jamino.analogairwaves.network.PlacedReceiverSignalS2C;
 import net.minecraft.core.BlockPos;
 import org.junit.jupiter.api.Test;
@@ -76,10 +76,9 @@ class PlacedReceiverTeardownTest {
     private static Map<BlockPos, PlacedReceiverSignalS2C> listeningTo(BlockPos pos) {
         Map<BlockPos, PlacedReceiverSignalS2C> sent = new HashMap<>();
         sent.put(pos, PlacedReceiverSignalS2C.playing(pos,
-                new StationSnapshot(BlockPos.ZERO, 40,
-                        new CassetteData("uuid", "https://example.invalid/a.ogg", "Track",
+                List.of(new ReceivedStation(new AudioMedium("uuid", "https://example.invalid/a.ogg", "Track",
                                 0, 1.0F, 5000L, "author"),
-                        1000L, 0.5F, false)));
+                        1000L, false, 0.5F, 0.0F))));
         return sent;
     }
 }
