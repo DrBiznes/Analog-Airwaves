@@ -1,10 +1,10 @@
 package me.jamino.analogairwaves.item;
 
-import com.palm1.analogaudio.client.ClientHooks;
 import com.palm1.analogaudio.registry.ModDataComponents;
-import me.jamino.analogairwaves.Config;
+import com.palm1.analogbroadcasting.registry.BroadcastingDataComponents;
+import me.jamino.analogairwaves.RadioFrequency;
 import me.jamino.analogairwaves.RadioVolume;
-import me.jamino.analogairwaves.block.entity.TransmitterBlockEntity;
+import me.jamino.analogairwaves.client.ClientTunerHooks;
 import me.jamino.analogairwaves.registry.AirwavesDataComponents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -22,11 +22,10 @@ import net.minecraft.world.level.block.Block;
 import java.util.List;
 
 /**
- * The portable radio. Held, it receives on its tuned frequency and opens Analog Audio's rotary
- * tuner; aimed at a surface it places as a stationary receiver that keeps this frequency.
+ * The portable radio. Held, it receives on its tuned frequency and opens Analog
+ * Audio's FM tuner; aimed at a surface it places as a stationary receiver that keeps this frequency.
  *
- * <p>The Analog Audio {@code FREQUENCY} component stays the single source of truth for the item
- * form; {@link me.jamino.analogairwaves.block.PortableRadioBlock} copies it into the block
+ * <p>Analog Broadcasting's {@code FM_FREQUENCY} component is the source of truth for the item form; {@link me.jamino.analogairwaves.block.PortableRadioBlock} copies it into the block
  * entity on placement and the block's loot table copies it back on break.
  */
 public final class PortableRadioItem extends BlockItem {
@@ -42,7 +41,7 @@ public final class PortableRadioItem extends BlockItem {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand usedHand) {
         ItemStack stack = player.getItemInHand(usedHand);
         if (level.isClientSide()) {
-            ClientHooks.openItemFrequencyScreen(getFrequency(stack), usedHand);
+            ClientTunerHooks.openHeldRadioTuner(getFrequency(stack), usedHand);
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
     }
@@ -81,16 +80,29 @@ public final class PortableRadioItem extends BlockItem {
         AirwavesTooltips.appendControls(tooltip,
                 "tooltip.analogairwaves.portable_radio.tune",
                 "tooltip.analogairwaves.portable_radio.volume_control",
-                Config.universalFrequencies()
-                        ? "tooltip.analogairwaves.portable_radio.held_universal"
-                        : "tooltip.analogairwaves.portable_radio.held_dimension",
+                "tooltip.analogairwaves.portable_radio.held",
                 "tooltip.analogairwaves.portable_radio.place",
                 "tooltip.analogairwaves.portable_radio.power");
     }
 
-    public static int getFrequency(ItemStack stack) {
-        return TransmitterBlockEntity.clampFrequency(
-                stack.getOrDefault(ModDataComponents.FREQUENCY.get(), TransmitterBlockEntity.MIN_FREQUENCY));
+    /**
+     * The FM frequency this radio is tuned to. Radios last tuned before 0.2.0 only carry the old
+     * 1-255 channel, in Analog Audio's general frequency component, and are converted as read.
+     */
+    public static float getFrequency(ItemStack stack) {
+        Float frequency = stack.get(BroadcastingDataComponents.FM_FREQUENCY.get());
+        if (frequency != null) {
+            return RadioFrequency.normalize(frequency);
+        }
+        Float legacyChannel = stack.get(ModDataComponents.FREQUENCY.get());
+        return legacyChannel == null
+                ? RadioFrequency.DEFAULT
+                : RadioFrequency.fromLegacyChannel(Math.round(legacyChannel));
+    }
+
+    public static void setFrequency(ItemStack stack, float frequency) {
+        stack.set(BroadcastingDataComponents.FM_FREQUENCY.get(), RadioFrequency.normalize(frequency));
+        stack.remove(ModDataComponents.FREQUENCY.get());
     }
 
     /** This radio's own listening volume, independent of the broadcasting radio's. */

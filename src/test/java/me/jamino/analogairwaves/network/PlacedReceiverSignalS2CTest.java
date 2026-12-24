@@ -1,14 +1,15 @@
 package me.jamino.analogairwaves.network;
 
-import com.palm1.analogaudio.item.CassetteData;
-import me.jamino.analogairwaves.server.StationSnapshot;
+import com.palm1.analogaudio.item.AudioMedium;
+import me.jamino.analogairwaves.server.ReceivedStation;
 import net.minecraft.core.BlockPos;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -29,7 +30,7 @@ class PlacedReceiverSignalS2CTest {
     }
 
     @Test
-    void aVolumeChangeComparesUnequalSoItIsResent() {
+    void aStrengthChangeComparesUnequalSoItIsResent() {
         assertNotEquals(signal(POS, 1000L, 0.5F), signal(POS, 1000L, 0.9F));
     }
 
@@ -43,7 +44,7 @@ class PlacedReceiverSignalS2CTest {
         PlacedReceiverSignalS2C stopped = PlacedReceiverSignalS2C.stopped(POS);
 
         assertFalse(stopped.playing());
-        assertNull(stopped.station());
+        assertTrue(stopped.stations().isEmpty());
         assertEquals(POS, stopped.pos());
         assertEquals(PlacedReceiverSignalS2C.Stop.OUT_OF_RANGE, stopped.stop());
     }
@@ -53,7 +54,7 @@ class PlacedReceiverSignalS2CTest {
         PlacedReceiverSignalS2C removed = PlacedReceiverSignalS2C.removed(POS);
 
         assertFalse(removed.playing());
-        assertNull(removed.station());
+        assertTrue(removed.stations().isEmpty());
         assertEquals(POS, removed.pos());
         assertEquals(PlacedReceiverSignalS2C.Stop.GONE, removed.stop());
     }
@@ -74,11 +75,10 @@ class PlacedReceiverSignalS2CTest {
         assertTrue(!PlacedReceiverSignalS2C.stopped(POS).equals(signal(POS, 1000L, 0.5F)));
     }
 
-    private static PlacedReceiverSignalS2C signal(BlockPos pos, long startTime, float volume) {
+    private static PlacedReceiverSignalS2C signal(BlockPos pos, long startTime, float share) {
         return PlacedReceiverSignalS2C.playing(pos,
-                new StationSnapshot(BlockPos.ZERO, 0,
-                        new CassetteData("uuid", "https://example.invalid/a.ogg", "Track",
+                List.of(new ReceivedStation(new AudioMedium("uuid", "https://example.invalid/a.ogg", "Track",
                                 0, 1.0F, 5000L, "author"),
-                        startTime, volume, false));
+                        startTime, false, share, 0.0F)));
     }
 }

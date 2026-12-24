@@ -5,9 +5,9 @@ import net.minecraft.util.Mth;
 /**
  * The listener-side volume of a portable radio, in percent.
  *
- * <p>This is deliberately independent of the broadcasting radio's own volume. A transmitter
+ * <p>This is deliberately independent of the station's own volume. A signal
  * carries a station, not a loudness: whoever tunes in decides how loud it is for them, so a
- * broadcaster turned all the way down is still heard by anyone whose receiver is turned up.
+ * station turned all the way down is still heard by anyone whose receiver is turned up.
  *
  * <p>Stored as an integer percentage rather than Analog Audio's float so it survives the round
  * trip through the item component, the block entity and the display without drifting. The range

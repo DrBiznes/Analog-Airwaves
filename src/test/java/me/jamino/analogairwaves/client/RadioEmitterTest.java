@@ -23,39 +23,54 @@ class RadioEmitterTest {
 
     @Test
     void theHeldRadioAndAPlacedRadioAreNeverTheSameSoundSource() {
-        assertNotEquals(new RadioEmitter.Handheld(LISTENER), new RadioEmitter.Placed(POS));
-        assertNotEquals(new RadioEmitter.Placed(POS), new RadioEmitter.Handheld(LISTENER));
+        assertNotEquals(new RadioEmitter.Handheld(LISTENER, "tape"), new RadioEmitter.Placed(POS, "tape"));
+        assertNotEquals(new RadioEmitter.Placed(POS, "tape"), new RadioEmitter.Handheld(LISTENER, "tape"));
     }
 
     @Test
     void radiosAtDifferentPositionsStayIndependent() {
-        assertNotEquals(new RadioEmitter.Placed(POS), new RadioEmitter.Placed(new BlockPos(0, 64, 0)));
+        assertNotEquals(new RadioEmitter.Placed(POS, "tape"), new RadioEmitter.Placed(new BlockPos(0, 64, 0), "tape"));
     }
 
     @Test
     void twoListenersHoldingRadiosStayIndependent() {
-        assertNotEquals(new RadioEmitter.Handheld(LISTENER),
-                new RadioEmitter.Handheld(UUID.fromString("00000000-0000-0000-0000-000000000002")));
+        assertNotEquals(new RadioEmitter.Handheld(LISTENER, "tape"),
+                new RadioEmitter.Handheld(UUID.fromString("00000000-0000-0000-0000-000000000002"), "tape"));
     }
 
     /** The engine looks emitters up in a hash map, so equal identities must hash together. */
     @Test
     void thePlacedIdentityIsStableAsAMapKey() {
         Map<RadioEmitter, String> emitters = new HashMap<>();
-        emitters.put(new RadioEmitter.Placed(POS), "radio");
+        emitters.put(new RadioEmitter.Placed(POS, "tape"), "radio");
 
-        assertEquals("radio", emitters.get(new RadioEmitter.Placed(new BlockPos(10, 64, -3))));
+        assertEquals("radio", emitters.get(new RadioEmitter.Placed(new BlockPos(10, 64, -3), "tape")));
         assertEquals(1, emitters.size());
     }
 
-    /** The held radio keeps one identity per listener, so changing station does not strand it. */
+    /** Competing stations are heard at once, so each tape needs its own source. */
     @Test
-    void theHeldIdentityIsStableAcrossStationChanges() {
-        assertEquals(new RadioEmitter.Handheld(LISTENER), new RadioEmitter.Handheld(LISTENER));
+    void competingStationsOnOneRadioStayIndependent() {
+        assertNotEquals(new RadioEmitter.Placed(POS, "tape"), new RadioEmitter.Placed(POS, "other"));
+    }
+
+    /** The engine keys on the string form, which must agree with equality. */
+    @Test
+    void theStringFormIsStable() {
+        assertEquals(new RadioEmitter.Placed(POS, "tape").toString(),
+                new RadioEmitter.Placed(new BlockPos(10, 64, -3), "tape").toString());
+        assertNotEquals(new RadioEmitter.Placed(POS, "tape").toString(),
+                new RadioEmitter.Handheld(LISTENER, "tape").toString());
+    }
+
+    /** The held radio keeps one identity per tape, so repeated ticks do not strand it. */
+    @Test
+    void theHeldIdentityIsStable() {
+        assertEquals(new RadioEmitter.Handheld(LISTENER, "tape"), new RadioEmitter.Handheld(LISTENER, "tape"));
 
         Map<RadioEmitter, String> emitters = new HashMap<>();
-        emitters.put(new RadioEmitter.Handheld(LISTENER), "held");
-        emitters.put(new RadioEmitter.Handheld(LISTENER), "held again");
+        emitters.put(new RadioEmitter.Handheld(LISTENER, "tape"), "held");
+        emitters.put(new RadioEmitter.Handheld(LISTENER, "tape"), "held again");
 
         assertEquals(1, emitters.size(), "a listener must never accumulate stranded emitters");
     }
@@ -63,8 +78,8 @@ class RadioEmitterTest {
     /** Two radios on one station share a decoded stream, so they must still be distinct emitters. */
     @Test
     void radiosOnTheSameStationRemainDistinctEmitters() {
-        RadioEmitter first = new RadioEmitter.Placed(POS);
-        RadioEmitter second = new RadioEmitter.Placed(new BlockPos(30, 64, -3));
+        RadioEmitter first = new RadioEmitter.Placed(POS, "tape");
+        RadioEmitter second = new RadioEmitter.Placed(new BlockPos(30, 64, -3), "tape");
 
         Map<RadioEmitter, String> emitters = new HashMap<>();
         emitters.put(first, "first");

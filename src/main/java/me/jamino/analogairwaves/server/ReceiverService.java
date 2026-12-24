@@ -18,6 +18,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -53,10 +54,11 @@ public final class ReceiverService {
         }
 
         Set<UUID> onlinePlayers = new HashSet<>();
+        Map<PortableRadioBlockEntity, List<ReceivedStation>> receptions = new IdentityHashMap<>();
         for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
             onlinePlayers.add(player.getUUID());
             updatePlayer(player);
-            updatePlacedReceiversFor(player);
+            updatePlacedReceiversFor(player, receptions);
         }
         LAST_SIGNALS.keySet().removeIf(uuid -> !onlinePlayers.contains(uuid));
         LAST_PLACED_SIGNALS.keySet().removeIf(uuid -> !onlinePlayers.contains(uuid));
@@ -68,27 +70,22 @@ public final class ReceiverService {
         ItemStack receiver = getHeldReceiver(player);
         if (receiver.isEmpty()) {
             if (LAST_SIGNALS.remove(player.getUUID()) != null) {
-                PacketDistributor.sendToPlayer(player,
-                        new ReceiverSignalS2C(StationResolution.NO_SIGNAL, 0, null));
+                PacketDistributor.sendToPlayer(player, ReceiverSignalS2C.NOT_HELD);
             }
             return;
         }
 
-        int frequency = PortableRadioItem.getFrequency(receiver);
-        ReceiverSignalS2C signal = resolveSignal(player.level().dimension(), frequency);
+        float frequency = PortableRadioItem.getFrequency(receiver);
+        List<ReceivedStation> stations = RadioReception.canTune(player, frequency)
+                ? RadioReception.receive(player.level(), player.blockPosition(), frequency)
+                : List.of();
+        ReceiverSignalS2C signal = new ReceiverSignalS2C(frequency, stations);
 
         ReceiverSignalS2C previous = LAST_SIGNALS.put(player.getUUID(), signal);
         boolean heartbeat = ticks % 40L == 0L;
         if (heartbeat || !signal.equals(previous)) {
             PacketDistributor.sendToPlayer(player, signal);
         }
-    }
-
-    private static ReceiverSignalS2C resolveSignal(ResourceKey<Level> dimension, int frequency) {
-        List<StationSnapshot> stations = StationManager.getStations(dimension, frequency);
-        StationResolution resolution = StationResolution.fromStationCount(stations.size());
-        StationSnapshot station = resolution == StationResolution.PLAYING ? stations.getFirst() : null;
-        return new ReceiverSignalS2C(resolution, frequency, station);
     }
 
     /**
@@ -188,10 +185,11 @@ public final class ReceiverService {
         }
 
         BlockPos pos = radio.getBlockPos().immutable();
+        Map<PortableRadioBlockEntity, List<ReceivedStation>> receptions = new IdentityHashMap<>();
         for (ServerPlayer player : serverLevel.players()) {
             Map<BlockPos, PlacedReceiverSignalS2C> sent =
                     LAST_PLACED_SIGNALS.computeIfAbsent(player.getUUID(), ignored -> new HashMap<>());
-            if (!sendPlacedSignal(player, pos, radio, sent, true) && sent.remove(pos) != null) {
+            if (!sendPlacedSignal(player, pos, radio, sent, true, receptions) && sent.remove(pos) != null) {
                 // It just became inaudible (powered off, retuned to a dead frequency): stop now.
                 PacketDistributor.sendToPlayer(player, PlacedReceiverSignalS2C.stopped(pos));
             }
@@ -202,21 +200,26 @@ public final class ReceiverService {
      * Sends one placed radio's state to one listener if it changed, and reports whether the radio
      * is audible to them at all. Shared by the periodic sweep and the immediate push so the range,
      * power and station checks only exist in one place.
+     *
+     * <p>{@code receptions} holds what each radio picked up during this pass, so a radio with many
+     * listeners only consults the FM network once.
      */
     private static boolean sendPlacedSignal(ServerPlayer player, BlockPos pos, PortableRadioBlockEntity radio,
-            Map<BlockPos, PlacedReceiverSignalS2C> sent, boolean force) {
+            Map<BlockPos, PlacedReceiverSignalS2C> sent, boolean force,
+            Map<PortableRadioBlockEntity, List<ReceivedStation>> receptions) {
         if (radio.isRemoved() || !radio.isPowered()
                 || player.distanceToSqr(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D)
                         > PLACED_RADIO_RANGE_SQR) {
             return false;
         }
 
-        ReceiverSignalS2C resolved = resolveSignal(player.level().dimension(), radio.getFrequency());
-        if (resolved.resolution() != StationResolution.PLAYING || resolved.station() == null) {
+        List<ReceivedStation> stations = receptions.computeIfAbsent(radio, ignored ->
+                RadioReception.receive(player.level(), pos, radio.getFrequency()));
+        if (stations.isEmpty()) {
             return false;
         }
 
-        PlacedReceiverSignalS2C signal = PlacedReceiverSignalS2C.playing(pos, resolved.station());
+        PlacedReceiverSignalS2C signal = PlacedReceiverSignalS2C.playing(pos, stations);
         if (force || !signal.equals(sent.get(pos))) {
             sent.put(pos, signal);
             PacketDistributor.sendToPlayer(player, signal);
@@ -224,7 +227,8 @@ public final class ReceiverService {
         return true;
     }
 
-    private static void updatePlacedReceiversFor(ServerPlayer player) {
+    private static void updatePlacedReceiversFor(ServerPlayer player,
+            Map<PortableRadioBlockEntity, List<ReceivedStation>> receptions) {
         Map<BlockPos, PortableRadioBlockEntity> byPos = PLACED_RECEIVERS.get(player.level().dimension());
         Map<BlockPos, PlacedReceiverSignalS2C> sent =
                 LAST_PLACED_SIGNALS.computeIfAbsent(player.getUUID(), ignored -> new HashMap<>());
@@ -233,7 +237,7 @@ public final class ReceiverService {
         Set<BlockPos> audible = new HashSet<>();
         if (byPos != null) {
             for (Map.Entry<BlockPos, PortableRadioBlockEntity> entry : byPos.entrySet()) {
-                if (sendPlacedSignal(player, entry.getKey(), entry.getValue(), sent, heartbeat)) {
+                if (sendPlacedSignal(player, entry.getKey(), entry.getValue(), sent, heartbeat, receptions)) {
                     audible.add(entry.getKey());
                 }
             }

@@ -1,66 +1,28 @@
 package me.jamino.analogairwaves.network;
 
-import com.palm1.analogaudio.item.CassetteData;
 import me.jamino.analogairwaves.AnalogAirwaves;
-import me.jamino.analogairwaves.server.StationResolution;
-import me.jamino.analogairwaves.server.StationSnapshot;
-import net.minecraft.core.BlockPos;
+import me.jamino.analogairwaves.server.ReceivedStation;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
-import org.jetbrains.annotations.Nullable;
 
-public record ReceiverSignalS2C(
-        StationResolution resolution,
-        int frequency,
-        @Nullable StationSnapshot station) implements CustomPacketPayload {
+import java.util.List;
+
+/** What the radio in a player's hand is receiving. No stations means the frequency is silent. */
+public record ReceiverSignalS2C(float frequency, List<ReceivedStation> stations) implements CustomPacketPayload {
+    /** Sent once when the player stops holding a radio. */
+    public static final ReceiverSignalS2C NOT_HELD = new ReceiverSignalS2C(0.0F, List.of());
 
     public static final Type<ReceiverSignalS2C> TYPE = new Type<>(
             ResourceLocation.fromNamespaceAndPath(AnalogAirwaves.MOD_ID, "receiver_signal"));
 
-    public static final StreamCodec<RegistryFriendlyByteBuf, ReceiverSignalS2C> STREAM_CODEC = StreamCodec.of(
-            (buffer, packet) -> packet.write(buffer),
+    public static final StreamCodec<RegistryFriendlyByteBuf, ReceiverSignalS2C> STREAM_CODEC = StreamCodec.composite(
+            ByteBufCodecs.FLOAT, ReceiverSignalS2C::frequency,
+            ReceivedStation.LIST_STREAM_CODEC, ReceiverSignalS2C::stations,
             ReceiverSignalS2C::new);
-
-    private ReceiverSignalS2C(RegistryFriendlyByteBuf buffer) {
-        this(buffer.readEnum(StationResolution.class), buffer.readVarInt(), readStation(buffer));
-    }
-
-    private void write(RegistryFriendlyByteBuf buffer) {
-        buffer.writeEnum(resolution);
-        buffer.writeVarInt(frequency);
-        buffer.writeBoolean(station != null);
-        if (station != null) {
-            buffer.writeBlockPos(station.transmitterPos());
-            CassetteData.STREAM_CODEC.encode(buffer, station.cassette());
-            buffer.writeVarLong(station.startTime());
-            buffer.writeFloat(station.volume());
-            buffer.writeBoolean(station.looping());
-        }
-    }
-
-    @Nullable
-    private static StationSnapshot readStation(RegistryFriendlyByteBuf buffer) {
-        if (!buffer.readBoolean()) {
-            return null;
-        }
-        BlockPos transmitterPos = buffer.readBlockPos();
-        CassetteData cassette = CassetteData.STREAM_CODEC.decode(buffer);
-        long startTime = buffer.readVarLong();
-        float volume = buffer.readFloat();
-        boolean looping = buffer.readBoolean();
-        return new StationSnapshot(transmitterPos, 0, cassette, startTime, volume, looping);
-    }
-
-    public StationSnapshot stationWithFrequency() {
-        if (station == null || station.frequency() == frequency) {
-            return station;
-        }
-        return new StationSnapshot(station.transmitterPos(), frequency, station.cassette(), station.startTime(),
-                station.volume(), station.looping());
-    }
 
     @Override
     public Type<? extends CustomPacketPayload> type() {

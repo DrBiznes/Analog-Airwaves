@@ -1,10 +1,8 @@
 package me.jamino.analogairwaves.block;
 
 import com.mojang.serialization.MapCodec;
-import com.palm1.analogaudio.registry.ModDataComponents;
 import me.jamino.analogairwaves.Config;
 import me.jamino.analogairwaves.block.entity.PortableRadioBlockEntity;
-import me.jamino.analogairwaves.block.entity.TransmitterBlockEntity;
 import me.jamino.analogairwaves.client.ClientTunerHooks;
 import me.jamino.analogairwaves.item.PortableRadioItem;
 import me.jamino.analogairwaves.server.ReceiverService;
@@ -107,8 +105,7 @@ public final class PortableRadioBlock extends BaseEntityBlock implements SimpleW
             return;
         }
 
-        radio.setFrequency(stack.getOrDefault(ModDataComponents.FREQUENCY.get(),
-                TransmitterBlockEntity.MIN_FREQUENCY));
+        radio.setFrequency(PortableRadioItem.getFrequency(stack));
         radio.setVolume(PortableRadioItem.getVolume(stack));
         radio.setPowered(state.getValue(POWERED));
 
@@ -183,7 +180,7 @@ public final class PortableRadioBlock extends BaseEntityBlock implements SimpleW
 
         for (ItemStack drop : drops) {
             if (drop.getItem() instanceof PortableRadioItem) {
-                drop.set(ModDataComponents.FREQUENCY.get(), radio.getFrequency());
+                PortableRadioItem.setFrequency(drop, radio.getFrequency());
                 PortableRadioItem.setVolume(drop, radio.getVolume());
             }
         }
@@ -195,7 +192,7 @@ public final class PortableRadioBlock extends BaseEntityBlock implements SimpleW
     public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
         ItemStack stack = super.getCloneItemStack(level, pos, state);
         if (level.getBlockEntity(pos) instanceof PortableRadioBlockEntity radio) {
-            stack.set(ModDataComponents.FREQUENCY.get(), radio.getFrequency());
+            PortableRadioItem.setFrequency(stack, radio.getFrequency());
             PortableRadioItem.setVolume(stack, radio.getVolume());
         }
         return stack;

@@ -1,13 +1,11 @@
 package me.jamino.analogairwaves.client;
 
-import com.palm1.analogaudio.client.ClientHooks;
 import me.jamino.analogairwaves.AnalogAirwaves;
 import me.jamino.analogairwaves.RadioVolume;
 import me.jamino.analogairwaves.item.PortableRadioItem;
 import me.jamino.analogairwaves.network.ReceiverSignalS2C;
+import me.jamino.analogairwaves.server.ReceivedStation;
 import me.jamino.analogairwaves.server.ReceiverHand;
-import me.jamino.analogairwaves.server.StationResolution;
-import me.jamino.analogairwaves.server.StationSnapshot;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
@@ -18,6 +16,9 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+
+import java.util.List;
+import java.util.UUID;
 
 @EventBusSubscriber(modid = AnalogAirwaves.MOD_ID, value = Dist.CLIENT)
 public final class ClientReceiverState {
@@ -36,7 +37,7 @@ public final class ClientReceiverState {
     private static final long PLACEMENT_LINGER_MILLIS = 750L;
 
     private static ReceiverSignalS2C currentSignal;
-    private static RadioEmitter.Handheld playbackIdentity;
+    private static StationPlayback playback;
     private static ResourceKey<Level> signalDimension;
     private static long lastSignalMillis;
     private static String announcedKey = "";
@@ -54,27 +55,22 @@ public final class ClientReceiverState {
             return;
         }
 
-        // The server notices the radio left the hand on its own schedule and sends NO_SIGNAL. Acting
+        // The server notices the radio left the hand on its own schedule and sends NOT_HELD. Acting
         // on that would tear the sound down mid-handover, so the old signal is kept while lingering.
         if (isLingering()) {
             return;
         }
 
-        StationSnapshot incomingStation = signal.stationWithFrequency();
-        ReceiverSignalS2C normalized = new ReceiverSignalS2C(signal.resolution(), signal.frequency(), incomingStation);
-        if (playbackChanged(currentSignal, normalized)) {
-            stopPlayback();
-        }
-
-        currentSignal = normalized;
+        currentSignal = signal;
         signalDimension = minecraft.level.dimension();
         lastSignalMillis = System.currentTimeMillis();
 
-        if (normalized.resolution() == StationResolution.PLAYING && playbackIdentity == null
-                && minecraft.player != null) {
-            playbackIdentity = new RadioEmitter.Handheld(minecraft.player.getUUID());
-        }
-        announceTransition(normalized);
+        announceTransition(signal);
+    }
+
+    /** Whether the held radio is picking anything up right now. */
+    public static boolean isPlaying() {
+        return currentSignal != null && !currentSignal.stations().isEmpty();
     }
 
     @SubscribeEvent
@@ -92,12 +88,12 @@ public final class ClientReceiverState {
         }
 
         ItemStack heldReceiver = getHeldReceiver(minecraft);
-        boolean playing = currentSignal.resolution() == StationResolution.PLAYING
-                && currentSignal.station() != null;
+        List<ReceivedStation> stations = currentSignal.stations();
+        boolean playing = !stations.isEmpty();
 
         if (heldReceiver.isEmpty()) {
             // The radio may have just been placed: keep playing briefly so the block can take over.
-            if (!playing || !lingerFor(currentSignal.station())) {
+            if (!playing || !lingerFor(stations.getFirst())) {
                 clear(false);
                 return;
             }
@@ -109,24 +105,18 @@ public final class ClientReceiverState {
         }
 
         if (playing) {
-            if (playbackIdentity == null) {
-                playbackIdentity = new RadioEmitter.Handheld(minecraft.player.getUUID());
+            if (playback == null) {
+                UUID listener = minecraft.player.getUUID();
+                playback = new StationPlayback(tape -> new RadioEmitter.Handheld(listener, tape));
             }
-            StationSnapshot station = currentSignal.station();
-            // The listener's own volume, not the broadcasting radio's: a station turned all the
+            // The listener's own volume, not the broadcasting player's: a station turned all the
             // way down is still a signal, and it is this radio that decides how loud it plays.
             // While lingering through a placement the stack is already gone, so the last known
             // level carries the handover rather than snapping to the default.
             if (!heldReceiver.isEmpty()) {
                 lastHeldVolume = PortableRadioItem.getVolume(heldReceiver);
             }
-            ClientHooks.tickRadio(
-                    playbackIdentity,
-                    minecraft.player.position(),
-                    station.cassette(),
-                    station.startTime(),
-                    RadioVolume.toGain(lastHeldVolume),
-                    station.looping());
+            playback.tick(stations, minecraft.player.position(), RadioVolume.toGain(lastHeldVolume));
         } else {
             stopPlayback();
         }
@@ -136,12 +126,12 @@ public final class ClientReceiverState {
      * Whether to keep the held radio's sound going for now. It ends the moment a placed radio picks
      * up this exact broadcast — the handover is done — or once the grace period runs out.
      */
-    private static boolean lingerFor(StationSnapshot station) {
+    private static boolean lingerFor(ReceivedStation station) {
         long now = System.currentTimeMillis();
         if (heldLostAtMillis == 0L) {
             heldLostAtMillis = now;
         }
-        if (ClientPlacedReceivers.isPlaying(station.cassette().uuid(), station.startTime())) {
+        if (ClientPlacedReceivers.isPlaying(station)) {
             return false;
         }
         return now - heldLostAtMillis <= PLACEMENT_LINGER_MILLIS;
@@ -172,22 +162,9 @@ public final class ClientReceiverState {
         return hand == ReceiverHand.MAIN_HAND ? mainHand : offHand;
     }
 
-    private static boolean playbackChanged(ReceiverSignalS2C previous, ReceiverSignalS2C next) {
-        if (previous == null || previous.resolution() != next.resolution()
-                || previous.frequency() != next.frequency()) {
-            return true;
-        }
-        if (previous.station() == null || next.station() == null) {
-            return previous.station() != next.station();
-        }
-        return !previous.station().transmitterPos().equals(next.station().transmitterPos())
-                || !previous.station().cassette().uuid().equals(next.station().cassette().uuid())
-                || previous.station().startTime() != next.station().startTime();
-    }
-
     private static void announceTransition(ReceiverSignalS2C signal) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.player == null || signal.frequency() <= 0) {
+        if (minecraft.player == null || signal.frequency() <= 0.0F) {
             announcedKey = "";
             return;
         }
@@ -198,27 +175,27 @@ public final class ClientReceiverState {
             return;
         }
 
-        String trackUuid = signal.station() == null ? "" : signal.station().cassette().uuid();
-        String key = signal.resolution() + ":" + signal.frequency() + ":" + trackUuid;
+        List<ReceivedStation> stations = signal.stations();
+        String key = signal.frequency() + ":"
+                + stations.stream().map(station -> station.medium().uuid()).sorted().toList();
         if (key.equals(announcedKey)) {
             return;
         }
         announcedKey = key;
 
-        Component message = switch (signal.resolution()) {
-            case NO_SIGNAL -> Component.translatable("message.analogairwaves.no_signal", signal.frequency());
-            case INTERFERENCE -> Component.translatable("message.analogairwaves.interference", signal.frequency());
-            case PLAYING -> Component.translatable("message.analogairwaves.playing",
-                    signal.frequency(),
-                    signal.station() == null ? "?" : signal.station().cassette().name());
+        Component message = switch (stations.size()) {
+            case 0 -> Component.translatable("message.analogairwaves.no_signal", signal.frequency());
+            case 1 -> Component.translatable("message.analogairwaves.playing",
+                    signal.frequency(), stations.getFirst().medium().name());
+            default -> Component.translatable("message.analogairwaves.interference", signal.frequency());
         };
         minecraft.player.displayClientMessage(message, true);
     }
 
     private static void stopPlayback() {
-        if (playbackIdentity != null) {
-            ClientHooks.stopRadio(playbackIdentity);
-            playbackIdentity = null;
+        if (playback != null) {
+            playback.stop();
+            playback = null;
         }
     }
 
