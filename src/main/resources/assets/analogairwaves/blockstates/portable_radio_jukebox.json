@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "facing=north,powered=true": { "model": "analogairwaves:block/portable_radio_jukebox" },
+    "facing=east,powered=true": { "model": "analogairwaves:block/portable_radio_jukebox", "y": 90 },
+    "facing=south,powered=true": { "model": "analogairwaves:block/portable_radio_jukebox", "y": 180 },
+    "facing=west,powered=true": { "model": "analogairwaves:block/portable_radio_jukebox", "y": 270 },
+    "facing=north,powered=false": { "model": "analogairwaves:block/portable_radio_off_jukebox" },
+    "facing=east,powered=false": { "model": "analogairwaves:block/portable_radio_off_jukebox", "y": 90 },
+    "facing=south,powered=false": { "model": "analogairwaves:block/portable_radio_off_jukebox", "y": 180 },
+    "facing=west,powered=false": { "model": "analogairwaves:block/portable_radio_off_jukebox", "y": 270 }
+  }
+}

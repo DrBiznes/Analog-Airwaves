@@ -5,8 +5,11 @@ import me.jamino.analogairwaves.AnalogAirwaves;
 import me.jamino.analogairwaves.RadioVolume;
 import me.jamino.analogairwaves.item.IncompletePortableRadioItem;
 import me.jamino.analogairwaves.item.PortableRadioItem;
+import me.jamino.analogairwaves.item.PortableRadioJukeboxItem;
 import me.jamino.analogairwaves.item.TransmitterItem;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.component.ItemContainerContents;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -21,6 +24,13 @@ public final class AirwavesItems {
                     .stacksTo(1)
                     .component(ModDataComponents.FREQUENCY.get(), 1)
                     .component(AirwavesDataComponents.RADIO_VOLUME.get(), RadioVolume.DEFAULT)));
+
+    public static final DeferredItem<PortableRadioJukeboxItem> PORTABLE_RADIO_JUKEBOX = ITEMS.register("portable_radio_jukebox",
+            () -> new PortableRadioJukeboxItem(AirwavesBlocks.PORTABLE_RADIO_JUKEBOX.get(), new Item.Properties()
+                    .stacksTo(1)
+                    .component(ModDataComponents.FREQUENCY.get(), 1)
+                    .component(AirwavesDataComponents.RADIO_VOLUME.get(), RadioVolume.DEFAULT)
+                    .component(DataComponents.CONTAINER,ItemContainerContents.EMPTY)));
 
     // Transitional item for the Create sequenced assembly recipe. Always registered so the
     // registry is identical with or without Create; only that recipe ever produces it.

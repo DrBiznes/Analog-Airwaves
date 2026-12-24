@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "item": "analogairwaves:portable_radio" },
+    { "item": "minecraft:diamond" }
+  ],
+  "result": {
+    "id": "analogairwaves:portable_radio_jukebox",
+    "count": 1
+  }
+}

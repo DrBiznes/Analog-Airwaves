@@ -11,13 +11,14 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * A placed portable radio. Acts as a stationary receiver at its block position; it never
  * broadcasts. Frequency and power state persist across breaking, pickup and chunk reloads.
  */
-public final class PortableRadioBlockEntity extends BlockEntity {
+public class PortableRadioBlockEntity extends BlockEntity {
     public static final String FREQUENCY_TAG = "Frequency";
     public static final String POWERED_TAG = "Powered";
     public static final String VOLUME_TAG = "Volume";
@@ -28,6 +29,10 @@ public final class PortableRadioBlockEntity extends BlockEntity {
 
     public PortableRadioBlockEntity(BlockPos pos, BlockState blockState) {
         super(AirwavesBlockEntities.PORTABLE_RADIO.get(), pos, blockState);
+    }
+
+    public PortableRadioBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState blockState) {
+        super(type, pos, blockState);
     }
 
     public int getFrequency() {

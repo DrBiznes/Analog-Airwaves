@@ -1,13 +1,16 @@
 {
   "block.analogairwaves.transmitter": "Radio Broadcaster",
   "block.analogairwaves.portable_radio": "Portable Radio",
+  "block.analogairwaves.portable_radio_jukebox": "Portable Jukebox Radio",
   "item.analogairwaves.portable_radio": "Portable Radio",
   "item.analogairwaves.incomplete_portable_radio": "Incomplete Portable Radio",
+  "item.analogairwaves.portable_radio_jukebox": "Portable Jukebox Radio",
 
   "tooltip.analogairwaves.view_tooltip_description": "Hold %s for info.",
 
   "tooltip.analogairwaves.portable_radio.frequency": "Frequency: %s",
   "tooltip.analogairwaves.portable_radio.volume": "Volume: %s%%",
+  "tooltip.analogairwaves.portable_radio_jukebox.disk": "Plays music discs, held or placed.",
   "tooltip.analogairwaves.portable_radio.tune": "Hold %s and drag to tune.",
   "tooltip.analogairwaves.portable_radio.volume_control": "Sneak and scroll to set volume.",
   "tooltip.analogairwaves.portable_radio.held_dimension": "Receives stations from this dimension while held.",

@@ -1,0 +1,19 @@
+{
+  "parent": "minecraft:recipes/root",
+  "rewards": {
+    "recipes": [
+      "analogairwaves:portable_radio_jukebox"
+    ]
+  },
+  "criteria": {
+    "has_radio": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          { "items": "analogairwaves:portable_radio" }
+        ]
+      }
+    }
+  },
+  "requirements": [ ["has_radio"] ]
+}

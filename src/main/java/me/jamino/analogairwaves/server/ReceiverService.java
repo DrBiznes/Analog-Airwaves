@@ -1,14 +1,17 @@
 package me.jamino.analogairwaves.server;
 
 import me.jamino.analogairwaves.block.entity.PortableRadioBlockEntity;
+import me.jamino.analogairwaves.curios.CuriosCompat;
 import me.jamino.analogairwaves.item.PortableRadioItem;
 import me.jamino.analogairwaves.network.PlacedReceiverSignalS2C;
 import me.jamino.analogairwaves.network.ReceiverSignalS2C;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -74,6 +77,15 @@ public final class ReceiverService {
             return;
         }
 
+        // Disc playback takes priority
+        if (!receiver.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).copyOne().isEmpty()) {
+            if (LAST_SIGNALS.remove(player.getUUID()) != null) {
+                PacketDistributor.sendToPlayer(player,
+                        new ReceiverSignalS2C(StationResolution.NO_SIGNAL, 0, null));
+            }
+            return;
+        }
+
         int frequency = PortableRadioItem.getFrequency(receiver);
         ReceiverSignalS2C signal = resolveSignal(player.level().dimension(), frequency);
 
@@ -98,13 +110,18 @@ public final class ReceiverService {
     public static ItemStack getHeldReceiver(ServerPlayer player) {
         ItemStack mainHand = player.getMainHandItem();
         ItemStack offHand = player.getOffhandItem();
+        ItemStack curios = CuriosCompat.findRadio(player);
         ReceiverHand hand = ReceiverHand.select(
                 mainHand.getItem() instanceof PortableRadioItem,
-                offHand.getItem() instanceof PortableRadioItem);
+                offHand.getItem() instanceof PortableRadioItem,
+                curios.getItem() instanceof PortableRadioItem);
         if (hand == null) {
             return ItemStack.EMPTY;
         }
-        return hand == ReceiverHand.MAIN_HAND ? mainHand : offHand;
+        if (hand == ReceiverHand.MAIN_HAND){
+            return mainHand;
+        }
+        return hand == ReceiverHand.OFF_HAND ? offHand : curios;
     }
 
     // --- placed receivers ---------------------------------------------------
