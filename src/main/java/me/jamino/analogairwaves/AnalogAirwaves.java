@@ -1,6 +1,7 @@
 package me.jamino.analogairwaves;
 
 import me.jamino.analogairwaves.curios.PortableRadioCurioRenderer;
+import me.jamino.analogairwaves.curios.PortableRadioJukeboxCurioRenderer;
 import me.jamino.analogairwaves.network.AirwavesNetwork;
 import me.jamino.analogairwaves.registry.AirwavesBlockEntities;
 import me.jamino.analogairwaves.registry.AirwavesConditions;
@@ -47,6 +48,7 @@ public final class AnalogAirwaves {
     private void clientSetup(final FMLClientSetupEvent evt) {
         if (ModList.get().isLoaded("curios")) {
             CuriosRendererRegistry.register(AirwavesItems.PORTABLE_RADIO.get(), PortableRadioCurioRenderer::new);
+            CuriosRendererRegistry.register(AirwavesItems.PORTABLE_RADIO_JUKEBOX.get(), PortableRadioJukeboxCurioRenderer::new);
         }
     }
 
@@ -54,6 +56,7 @@ public final class AnalogAirwaves {
         if (event.getTabKey().equals(com.palm1.analogaudio.registry.ModCreativeTabs.ANALOG_AUDIO_TAB.getKey())) {
             event.accept(AirwavesItems.TRANSMITTER_ITEM.get());
             event.accept(AirwavesItems.PORTABLE_RADIO.get());
+            event.accept(AirwavesItems.PORTABLE_RADIO_JUKEBOX.get());
         }
     }
 

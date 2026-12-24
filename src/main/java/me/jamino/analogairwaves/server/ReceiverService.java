@@ -6,10 +6,12 @@ import me.jamino.analogairwaves.item.PortableRadioItem;
 import me.jamino.analogairwaves.network.PlacedReceiverSignalS2C;
 import me.jamino.analogairwaves.network.ReceiverSignalS2C;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -68,6 +70,15 @@ public final class ReceiverService {
     private static void updatePlayer(ServerPlayer player) {
         ItemStack receiver = getHeldReceiver(player);
         if (receiver.isEmpty()) {
+            if (LAST_SIGNALS.remove(player.getUUID()) != null) {
+                PacketDistributor.sendToPlayer(player,
+                        new ReceiverSignalS2C(StationResolution.NO_SIGNAL, 0, null));
+            }
+            return;
+        }
+
+        // Disc playback takes priority
+        if (!receiver.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).copyOne().isEmpty()) {
             if (LAST_SIGNALS.remove(player.getUUID()) != null) {
                 PacketDistributor.sendToPlayer(player,
                         new ReceiverSignalS2C(StationResolution.NO_SIGNAL, 0, null));

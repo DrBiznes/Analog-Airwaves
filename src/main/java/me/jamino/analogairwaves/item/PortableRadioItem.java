@@ -29,7 +29,7 @@ import java.util.List;
  * form; {@link me.jamino.analogairwaves.block.PortableRadioBlock} copies it into the block
  * entity on placement and the block's loot table copies it back on break.
  */
-public final class PortableRadioItem extends BlockItem {
+public class PortableRadioItem extends BlockItem {
     public PortableRadioItem(Block block, Properties properties) {
         super(block, properties);
     }

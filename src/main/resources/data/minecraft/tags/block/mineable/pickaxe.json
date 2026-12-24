@@ -2,6 +2,7 @@
   "replace": false,
   "values": [
     "analogairwaves:transmitter",
-    "analogairwaves:portable_radio"
+    "analogairwaves:portable_radio",
+    "analogairwaves:portable_radio_jukebox"
   ]
 }

@@ -51,7 +51,7 @@ import java.util.Map;
  * The placed form of the portable radio. It is a receiver only: it listens on its frequency
  * and plays the matching station at its own block position.
  */
-public final class PortableRadioBlock extends BaseEntityBlock implements SimpleWaterloggedBlock {
+public class PortableRadioBlock extends BaseEntityBlock implements SimpleWaterloggedBlock {
     public static final MapCodec<PortableRadioBlock> CODEC = simpleCodec(PortableRadioBlock::new);
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final BooleanProperty POWERED = BlockStateProperties.POWERED;

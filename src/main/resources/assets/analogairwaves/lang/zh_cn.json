@@ -1,13 +1,16 @@
 {
   "block.analogairwaves.transmitter": "电台发射器",
   "block.analogairwaves.portable_radio": "便携收音机",
+  "block.analogairwaves.portable_radio_jukebox": "便携唱片收音机",
   "item.analogairwaves.portable_radio": "便携收音机",
   "item.analogairwaves.incomplete_portable_radio": "未完成的便携收音机",
+  "item.analogairwaves.portable_radio_jukebox": "便携唱片收音机",
 
   "tooltip.analogairwaves.view_tooltip_description": "按住 %s 查看信息。",
 
   "tooltip.analogairwaves.portable_radio.frequency": "频率：%s",
   "tooltip.analogairwaves.portable_radio.volume": "音量：%s%%",
+  "tooltip.analogairwaves.portable_radio_jukebox.disk": "可播放唱片，无论手持还是放置。",
   "tooltip.analogairwaves.portable_radio.tune": "按住 %s 并拖动以调频。",
   "tooltip.analogairwaves.portable_radio.volume_control": "潜行并滚动滚轮以调节音量。",
   "tooltip.analogairwaves.portable_radio.held_dimension": "持有时可接收本维度的电台。",

@@ -1,4 +1,7 @@
 {
   "replace": false,
-  "values": ["analogairwaves:portable_radio"]
+  "values": [
+    "analogairwaves:portable_radio",
+    "analogairwaves:portable_radio_jukebox"
+  ]
 }

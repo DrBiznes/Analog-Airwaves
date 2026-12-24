@@ -5,14 +5,17 @@ import me.jamino.analogairwaves.AnalogAirwaves;
 import me.jamino.analogairwaves.RadioVolume;
 import me.jamino.analogairwaves.curios.CuriosCompat;
 import me.jamino.analogairwaves.item.PortableRadioItem;
+import me.jamino.analogairwaves.item.PortableRadioJukeboxItem;
 import me.jamino.analogairwaves.network.ReceiverSignalS2C;
 import me.jamino.analogairwaves.server.ReceiverHand;
 import me.jamino.analogairwaves.server.StationResolution;
 import me.jamino.analogairwaves.server.StationSnapshot;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.Level;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -81,7 +84,20 @@ public final class ClientReceiverState {
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Post event) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.level == null || minecraft.player == null || currentSignal == null) {
+
+        if (minecraft.level == null || minecraft.player == null) {
+            return;
+        }
+
+        ItemStack heldReceiver = getHeldReceiver(minecraft);
+
+        // Disc playback takes priority
+        if (PortableRadioJukeboxItem.ClientDiscPlayer.tick(minecraft, heldReceiver)) {
+            stopPlayback();
+            return;
+        }
+
+        if (currentSignal == null) {
             clear(false);
             return;
         }
@@ -92,7 +108,6 @@ public final class ClientReceiverState {
             return;
         }
 
-        ItemStack heldReceiver = getHeldReceiver(minecraft);
         boolean playing = currentSignal.resolution() == StationResolution.PLAYING
                 && currentSignal.station() != null;
 
